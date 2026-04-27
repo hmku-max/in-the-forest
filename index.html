@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>森林日記</title>
+
+<!-- PWA 基本 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6b8e5a">
+
+<!-- iPhone 加到主畫面後的設定 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="森林日記">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f1e8;
+    --card: #ffffff;
+    --primary: #6b8e5a;
+    --primary-dark: #4a6b3d;
+    --accent: #d4a574;
+    --soft-pink: #f4d4d4;
+    --text: #3a3a3a;
+    --text-light: #7a7a7a;
+    --shadow: 0 4px 20px rgba(107, 142, 90, 0.12);
+    --border: #e8e1d0;
+  }
+  body {
+    font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", -apple-system, sans-serif;
+    background: linear-gradient(180deg, #f5f1e8 0%, #e8efe0 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    line-height: 1.6;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    padding: 24px 0 16px;
+  }
+  header h1 {
+    font-size: 28px;
+    color: var(--primary-dark);
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  header p {
+    color: var(--text-light);
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  nav {
+    display: flex;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+    gap: 4px;
+  }
+  nav button {
+    flex: 1;
+    padding: 12px 8px;
+    border: none;
+    background: transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-light);
+    font-weight: 500;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  nav button.active {
+    background: var(--primary);
+    color: white;
+  }
+  nav button:hover:not(.active) {
+    background: #f0ece0;
+    color: var(--primary-dark);
+  }
+  .panel {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: var(--shadow);
+    display: none;
+    animation: fade 0.3s;
+  }
+  .panel.active { display: block; }
+  @keyframes fade {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  h2 {
+    color: var(--primary-dark);
+    font-size: 20px;
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+  .subtitle {
+    color: var(--text-light);
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .emotion-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .emotion-btn {
+    background: #faf7ee;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    padding: 14px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .emotion-btn:hover {
+    background: #f0ece0;
+    transform: translateY(-2px);
+  }
+  .emotion-btn.selected {
+    border-color: var(--primary);
+    background: #eef4e8;
+  }
+  .emotion-btn .icon {
+    font-size: 28px;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .emotion-btn .label {
+    font-size: 12px;
+    color: var(--text);
+  }
+  textarea {
+    width: 100%;
+    min-height: 140px;
+    padding: 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.7;
+    resize: vertical;
+    background: #fdfbf6;
+    color: var(--text);
+    transition: border-color 0.2s;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+  .primary-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 500;
+    margin-top: 14px;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .primary-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+  }
+  .ai-reply {
+    background: linear-gradient(135deg, #eef4e8, #faf7ee);
+    border-left: 4px solid var(--primary);
+    padding: 18px 20px;
+    border-radius: 12px;
+    margin-top: 20px;
+    animation: fade 0.5s;
+  }
+  .ai-reply .from {
+    color: var(--primary-dark);
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .ai-reply .msg {
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.8;
+  }
+  /* Forest grid */
+  .forest {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .tree-cell {
+    aspect-ratio: 1;
+    background: #f5f1e8;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .tree-cell.empty { opacity: 0.3; font-size: 12px; color: var(--text-light); }
+  .tree-cell:hover:not(.empty) { transform: scale(1.15); background: #eef4e8; }
+  .tree-cell .date-label {
+    position: absolute;
+    bottom: 2px;
+    font-size: 9px;
+    color: var(--text-light);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: #faf7ee;
+    padding: 14px;
+    border-radius: 12px;
+    text-align: center;
+  }
+  .stat-card .num {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--primary-dark);
+  }
+  .stat-card .lbl {
+    font-size: 12px;
+    color: var(--text-light);
+    margin-top: 2px;
+  }
+  /* Modal */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    padding: 28px;
+    max-width: 480px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .modal h3 {
+    color: var(--primary-dark);
+    margin-bottom: 12px;
+  }
+  .modal .meta {
+    color: var(--text-light);
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .modal .body {
+    background: #faf7ee;
+    padding: 14px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+  }
+  .close-btn {
+    background: var(--border);
+    color: var(--text);
+    border: none;
+    padding: 10px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: 8px;
+  }
+  /* Weekly */
+  .week-mood-bar {
+    display: flex;
+    height: 36px;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 12px 0 20px;
+    background: #f0ece0;
+  }
+  .week-mood-bar .seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 12px;
+    transition: all 0.3s;
+  }
+  .entry-item {
+    background: #faf7ee;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .entry-item .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .entry-item .date {
+    font-size: 13px;
+    color: var(--text-light);
+  }
+  .entry-item .text {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.7;
+  }
+  /* Bottle */
+  .bottle-area {
+    background: linear-gradient(180deg, #e8efe0 0%, #d8e8d0 100%);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .bottle-area .emoji {
+    font-size: 48px;
+    margin-bottom: 8px;
+  }
+  .bottle-msg {
+    background: white;
+    border-radius: 14px;
+    padding: 18px;
+    margin-top: 16px;
+    text-align: left;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .bottle-msg .from {
+    color: var(--primary);
+    font-size: 13px;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .empty-state {
+    text-align: center;
+    color: var(--text-light);
+    padding: 30px 20px;
+  }
+  .empty-state .big-icon {
+    font-size: 48px;
+    margin-bottom: 8px;
+    opacity: 0.5;
+  }
+  footer {
+    text-align: center;
+    color: var(--text-light);
+    font-size: 12px;
+    padding: 20px 0;
+  }
+  @media (max-width: 600px) {
+    .emotion-row { grid-template-columns: repeat(4, 1fr); }
+    nav button { font-size: 12px; padding: 10px 4px; }
+    .panel { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>🌳 我的森林日記</h1>
+    <p>每天種一棵樹,陪你走過心情四季</p>
+  </header>
+
+  <nav>
+    <button class="active" data-tab="diary">✍️ 今日</button>
+    <button data-tab="forest">🌲 森林</button>
+    <button data-tab="weekly">📊 週報</button>
+    <button data-tab="bottle">🍃 漂流瓶</button>
+  </nav>
+
+  <!-- 今日日記 -->
+  <section class="panel active" id="diary">
+    <h2>今天的心情是?</h2>
+    <p class="subtitle">先選一棵樹,再寫下今天的故事</p>
+    <div class="emotion-row" id="emotionRow"></div>
+
+    <textarea id="diaryText" placeholder="把今天的事、心情、念頭隨意說給樹聽..."></textarea>
+    <button class="primary-btn" id="saveBtn">🌱 種下這棵樹</button>
+
+    <div id="aiReplyArea"></div>
+    <div id="todayStatus" style="margin-top: 16px;"></div>
+  </section>
+
+  <!-- 我的森林 -->
+  <section class="panel" id="forest">
+    <h2>我的情緒森林</h2>
+    <p class="subtitle">點擊任一棵樹,可以回顧那天寫了什麼</p>
+
+    <div class="stats" id="statsArea"></div>
+    <div class="forest" id="forestGrid"></div>
+  </section>
+
+  <!-- 週報 -->
+  <section class="panel" id="weekly">
+    <h2>本週回顧</h2>
+    <p class="subtitle">過去 7 天的情緒分布與日記摘要</p>
+    <div id="weeklyContent"></div>
+  </section>
+
+  <!-- 漂流瓶 -->
+  <section class="panel" id="bottle">
+    <h2>心情漂流瓶</h2>
+    <p class="subtitle">寫下心裡話,讓風帶走,並收到一段溫暖回信</p>
+
+    <div class="bottle-area">
+      <div class="emoji">🍃</div>
+      <textarea id="bottleText" placeholder="今天有什麼想說、卻沒人能聽的話?" style="background: white;"></textarea>
+      <button class="primary-btn" id="sendBottle">🕊️ 放飛這封信</button>
+    </div>
+
+    <div id="bottleReplyArea"></div>
+  </section>
+
+  <footer>
+    💚 所有資料只存在你的瀏覽器,完全私密 · v1.0
+  </footer>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <div class="meta" id="modalMeta"></div>
+    <div class="body" id="modalBody"></div>
+    <div class="ai-reply" id="modalReply" style="display:none;">
+      <div class="from">🌳 樹的回覆</div>
+      <div class="msg" id="modalReplyMsg"></div>
+    </div>
+    <button class="close-btn" onclick="closeModal()">關閉</button>
+  </div>
+</div>
+
+<script>
+// ===== 情緒設定 =====
+const EMOTIONS = [
+  { key: 'happy',    icon: '🌸', label: '開心',  color: '#f4a4b8' },
+  { key: 'calm',     icon: '🌲', label: '平靜',  color: '#6b8e5a' },
+  { key: 'grateful', icon: '🌻', label: '感恩',  color: '#e8b94a' },
+  { key: 'excited',  icon: '🌺', label: '興奮',  color: '#e8745a' },
+  { key: 'tired',    icon: '🎋', label: '疲憊',  color: '#a8b89a' },
+  { key: 'sad',      icon: '🍂', label: '難過',  color: '#b8956a' },
+  { key: 'anxious',  icon: '🌾', label: '焦慮',  color: '#c8a888' },
+  { key: 'angry',    icon: '🌶️', label: '煩躁',  color: '#d8625a' }
+];
+
+// ===== AI 回覆庫 =====
+const AI_REPLIES = {
+  happy: [
+    "看到你今天笑得這麼開心,我也跟著快樂了起來。把這份溫度好好收進心裡,留到陰天時取暖。",
+    "這份開心是你努力過後值得的禮物,記得告訴自己:你做得很好。",
+    "願這樣的好日子,以後常常來敲你的門。"
+  ],
+  calm: [
+    "能感覺到你今天是平穩的,這份安靜其實是一種力量。",
+    "不用每天都很精彩,能好好過完一天本身就是了不起的事。",
+    "風平浪靜的日子,正是讓樹慢慢長大的時候。"
+  ],
+  grateful: [
+    "懂得感恩的人,身邊總會聚集溫暖的事物。謝謝你願意看見這些好。",
+    "把今天的感激記下來,未來迷路時,這些會是你的星星。",
+    "這份心意,也會悄悄回到你身上。"
+  ],
+  excited: [
+    "你的興奮我都收到了!允許自己盡情期待,這是生活送你的小驚喜。",
+    "保留這份雀躍的感覺,它會讓接下來的日子也閃閃發光。",
+    "好好享受這個瞬間,它值得被你深深記住。"
+  ],
+  tired: [
+    "今天辛苦了,允許自己什麼都不做也沒關係。休息也是一種前進。",
+    "別忘了你已經撐了好久,現在可以放下肩膀了。",
+    "累的時候,連喝水、深呼吸都是對自己的善意。今晚早點休息好嗎?"
+  ],
+  sad: [
+    "難過的感覺是真實的,你不需要勉強自己馬上好起來。我陪你坐一會兒。",
+    "眼淚不是脆弱,是心在說它需要被看見。你願意寫下來,已經很勇敢了。",
+    "這份難過會過去的,但在它離開之前,請對自己溫柔一點。"
+  ],
+  anxious: [
+    "把擔心寫出來,它就少了一點力量。試著深呼吸三次,你正在這裡,你是安全的。",
+    "未來還沒發生,但你現在做的每一件小事,都在鋪路。",
+    "焦慮的時候,試著只想下一步要做什麼就好。一步,就夠了。"
+  ],
+  angry: [
+    "煩躁的時候不需要強裝平靜,把情緒倒出來,本身就是釋放。",
+    "你的感受是合理的,別急著評判自己。先讓情緒流過去。",
+    "如果可以,離開現場走一走,讓身體幫你冷靜下來。"
+  ]
+};
+
+// ===== 漂流瓶回信庫 =====
+const BOTTLE_REPLIES = [
+  { from: "遠方的陌生人", msg: "讀完你的信,我也想起自己曾有過類似的時刻。你不是一個人,我懂那種感覺。願你今晚有好夢。" },
+  { from: "森林裡的旅人", msg: "謝謝你願意把這些寫下來。我們素未謀面,但此刻我們的心連在一起。撐住,也允許自己軟弱。" },
+  { from: "海邊的某個人", msg: "你寫的字,我反覆看了好幾遍。世界很大,但你的感受很重要。請對自己好一點。" },
+  { from: "山裡的老樹", msg: "我活了好久,看過很多季節。冬天會過去的,春天總會來。你比你想像中更堅強。" },
+  { from: "夜班的咖啡店員", msg: "凌晨三點我也常常想著類似的事情。你不孤單。願你今天能睡個好覺。" },
+  { from: "另一座城市的人", msg: "雖然我不知道你是誰,但讀著你的話,我覺得你是個很細膩、很善良的人。這樣的你,值得被好好對待。" },
+  { from: "公園裡餵鴿子的老人", msg: "年輕人啊,日子是過出來的,不是想出來的。明天起床先吃頓好的,其他的事情慢慢來。" },
+  { from: "圖書館的常客", msg: "我把你的話夾進書裡了。願這份心情像書頁一樣,翻過去就好。" },
+  { from: "雲端上的某顆星", msg: "我看著你寫字,每一個字都閃著光。請相信:你的存在本身就有意義。" },
+  { from: "正在散步的人", msg: "走著走著就好了。如果今天還沒辦法,沒關係,明天再走一點。" }
+];
+
+// ===== 關鍵字加碼回覆 =====
+function detectKeywordReply(text) {
+  const t = text.toLowerCase();
+  if (/(失眠|睡不著|沒睡好)/.test(t)) return "睡不好的夜晚特別漫長,試試把房間光線調暗、溫一杯水。今晚的你,值得被好好擁抱。";
+  if (/(論文|研究|實驗|數據|投稿)/.test(t)) return "學術的路本來就不容易,慢慢推進就好。每一頁進度,都是未來的你會感謝現在的你。";
+  if (/(備課|上課|學生|教學)/.test(t)) return "你願意認真對待每一堂課,這份用心學生會感受到的。也別忘了照顧老師自己。";
+  if (/(開會|會議|報告)/.test(t)) return "會議結束後給自己一點放空的時間,腦袋也需要呼吸。";
+  if (/(媽媽|爸爸|家人|朋友|伴侶)/.test(t)) return "關係裡的酸甜苦辣,都是因為在乎。把你的感受好好接住,再決定要不要說出口。";
+  return null;
+}
+
+// ===== Storage =====
+const STORE_KEY = 'myforest_journal_v1';
+const BOTTLE_KEY = 'myforest_bottles_v1';
+
+function loadEntries() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); }
+  catch(e) { return {}; }
+}
+function saveEntries(d) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(d));
+}
+function loadBottles() {
+  try { return JSON.parse(localStorage.getItem(BOTTLE_KEY) || '[]'); }
+  catch(e) { return []; }
+}
+function saveBottles(b) {
+  localStorage.setItem(BOTTLE_KEY, JSON.stringify(b));
+}
+
+// ===== Helpers =====
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function dateLabel(key) {
+  const [y,m,d] = key.split('-');
+  return `${parseInt(m)}/${parseInt(d)}`;
+}
+function emotionByKey(k) { return EMOTIONS.find(e => e.key === k); }
+function pick(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+
+// ===== Render: emotion buttons =====
+let selectedEmotion = null;
+function renderEmotions() {
+  const row = document.getElementById('emotionRow');
+  row.innerHTML = EMOTIONS.map(e =>
+    `<button class="emotion-btn" data-key="${e.key}">
+       <span class="icon">${e.icon}</span>
+       <span class="label">${e.label}</span>
+     </button>`
+  ).join('');
+  row.querySelectorAll('.emotion-btn').forEach(btn => {
+    btn.onclick = () => {
+      selectedEmotion = btn.dataset.key;
+      row.querySelectorAll('.emotion-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    };
+  });
+}
+
+// ===== Save diary =====
+document.getElementById('saveBtn').onclick = () => {
+  const text = document.getElementById('diaryText').value.trim();
+  if (!selectedEmotion) { alert('請先選一棵樹(心情)'); return; }
+  if (!text) { alert('寫一點點再種樹吧 :)'); return; }
+
+  const entries = loadEntries();
+  const k = todayKey();
+  entries[k] = {
+    emotion: selectedEmotion,
+    text: text,
+    time: new Date().toISOString()
+  };
+  saveEntries(entries);
+
+  // AI Reply
+  const kwReply = detectKeywordReply(text);
+  const baseReply = pick(AI_REPLIES[selectedEmotion]);
+  const finalReply = kwReply ? `${baseReply}\n\n${kwReply}` : baseReply;
+
+  document.getElementById('aiReplyArea').innerHTML = `
+    <div class="ai-reply">
+      <div class="from">🌳 樹的回覆</div>
+      <div class="msg">${finalReply.replace(/\n/g,'<br>')}</div>
+    </div>
+  `;
+  document.getElementById('todayStatus').innerHTML =
+    `<p style="color: var(--primary); font-size: 13px;">✓ 今天的樹已經種好了。可以隨時回來修改。</p>`;
+  refreshTodayInput();
+};
+
+function refreshTodayInput() {
+  const entries = loadEntries();
+  const today = entries[todayKey()];
+  if (today) {
+    document.getElementById('diaryText').value = today.text;
+    selectedEmotion = today.emotion;
+    renderEmotions();
+    setTimeout(() => {
+      document.querySelectorAll('.emotion-btn').forEach(b => {
+        if (b.dataset.key === today.emotion) b.classList.add('selected');
+      });
+    }, 0);
+  }
+}
+
+// ===== Forest =====
+function renderForest() {
+  const entries = loadEntries();
+  const grid = document.getElementById('forestGrid');
+  const stats = document.getElementById('statsArea');
+
+  // Build last 49 days (7x7)
+  const days = [];
+  for (let i = 48; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    days.push(k);
+  }
+
+  grid.innerHTML = days.map(k => {
+    const e = entries[k];
+    if (!e) return `<div class="tree-cell empty" title="${k}">${dateLabel(k)}</div>`;
+    const em = emotionByKey(e.emotion);
+    return `<div class="tree-cell" data-key="${k}" title="${k}" style="background:${em.color}22;">
+              ${em.icon}
+              <span class="date-label">${dateLabel(k)}</span>
+            </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.tree-cell:not(.empty)').forEach(c => {
+    c.onclick = () => openEntry(c.dataset.key);
+  });
+
+  // Stats
+  const allKeys = Object.keys(entries);
+  const totalTrees = allKeys.length;
+  // Streak
+  let streak = 0;
+  for (let i = 0; i < 365; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (entries[k]) streak++;
+    else if (i > 0) break;
+  }
+  // Most common emotion
+  const counts = {};
+  allKeys.forEach(k => { counts[entries[k].emotion] = (counts[entries[k].emotion]||0) + 1; });
+  let topEm = '—';
+  if (allKeys.length > 0) {
+    const top = Object.entries(counts).sort((a,b) => b[1]-a[1])[0];
+    const em = emotionByKey(top[0]);
+    topEm = `${em.icon} ${em.label}`;
+  }
+
+  stats.innerHTML = `
+    <div class="stat-card"><div class="num">${totalTrees}</div><div class="lbl">總共種樹</div></div>
+    <div class="stat-card"><div class="num">${streak}</div><div class="lbl">連續天數</div></div>
+    <div class="stat-card"><div class="num">${topEm}</div><div class="lbl">最常出現</div></div>
+  `;
+}
+
+// ===== Modal =====
+function openEntry(k) {
+  const entries = loadEntries();
+  const e = entries[k];
+  if (!e) return;
+  const em = emotionByKey(e.emotion);
+  document.getElementById('modalTitle').innerHTML = `${em.icon} ${k}`;
+  document.getElementById('modalMeta').textContent = `心情:${em.label}`;
+  document.getElementById('modalBody').textContent = e.text;
+  document.getElementById('modalReply').style.display = 'none';
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('show');
+}
+document.getElementById('modalBg').onclick = (e) => {
+  if (e.target.id === 'modalBg') closeModal();
+};
+
+// ===== Weekly =====
+function renderWeekly() {
+  const entries = loadEntries();
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (entries[k]) last7.push({ key: k, ...entries[k] });
+  }
+
+  const area = document.getElementById('weeklyContent');
+  if (last7.length === 0) {
+    area.innerHTML = `<div class="empty-state"><div class="big-icon">🌱</div><p>本週還沒種樹喔,從今天開始吧!</p></div>`;
+    return;
+  }
+
+  // Mood distribution
+  const counts = {};
+  last7.forEach(e => { counts[e.emotion] = (counts[e.emotion]||0) + 1; });
+  const total = last7.length;
+  const segs = Object.entries(counts).sort((a,b) => b[1]-a[1]).map(([k,v]) => {
+    const em = emotionByKey(k);
+    const pct = (v/total)*100;
+    return `<div class="seg" style="background:${em.color}; width:${pct}%;" title="${em.label} ${v}天">${em.icon}</div>`;
+  }).join('');
+
+  // Summary
+  const topEmKey = Object.entries(counts).sort((a,b) => b[1]-a[1])[0][0];
+  const topEm = emotionByKey(topEmKey);
+  const SUMMARIES = {
+    happy: "本週你笑了不少次,記得把這些好心情存起來。",
+    calm: "本週你過得很穩,這份平靜本身就很珍貴。",
+    grateful: "本週你看見了很多值得感謝的事,你的心很柔軟。",
+    excited: "本週充滿期待與驚喜,你正在被好東西包圍。",
+    tired: "本週你很努力,也很累。這個週末請務必好好休息。",
+    sad: "本週你扛了不少難過,願意記下來就是很大的勇氣。請對自己再溫柔一點。",
+    anxious: "本週腦袋有些忙,試著留一點空白給自己,不需要把每件事都想透。",
+    angry: "本週情緒比較滿,有些事卡住了。允許自己生氣,然後再慢慢處理。"
+  };
+
+  area.innerHTML = `
+    <h3 style="font-size:15px; color:var(--text); margin-bottom:6px;">情緒分布</h3>
+    <div class="week-mood-bar">${segs}</div>
+
+    <div class="ai-reply" style="margin-top:0;">
+      <div class="from">📖 本週小結</div>
+      <div class="msg">寫了 <b>${total}</b> 篇日記,最常出現的是 ${topEm.icon} <b>${topEm.label}</b>。${SUMMARIES[topEmKey]}</div>
+    </div>
+
+    <h3 style="font-size:15px; color:var(--text); margin:24px 0 10px;">本週日記</h3>
+    ${last7.map(e => {
+      const em = emotionByKey(e.emotion);
+      return `<div class="entry-item">
+        <div class="head">
+          <span style="font-size:18px;">${em.icon}</span>
+          <span class="date">${e.key} · ${em.label}</span>
+        </div>
+        <div class="text">${e.text.replace(/\n/g,'<br>')}</div>
+      </div>`;
+    }).join('')}
+  `;
+}
+
+// ===== Bottle =====
+document.getElementById('sendBottle').onclick = () => {
+  const text = document.getElementById('bottleText').value.trim();
+  if (!text) { alert('寫一點什麼再放飛吧'); return; }
+
+  const reply = pick(BOTTLE_REPLIES);
+  const bottles = loadBottles();
+  bottles.unshift({
+    sent: text,
+    reply: reply,
+    time: new Date().toISOString()
+  });
+  saveBottles(bottles);
+  document.getElementById('bottleText').value = '';
+  renderBottleHistory();
+
+  // Scroll to reply area
+  setTimeout(() => {
+    document.getElementById('bottleReplyArea').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 100);
+};
+
+function renderBottleHistory() {
+  const bottles = loadBottles();
+  const area = document.getElementById('bottleReplyArea');
+  if (bottles.length === 0) {
+    area.innerHTML = `<div class="empty-state"><p style="font-size:13px;">還沒放出任何漂流瓶</p></div>`;
+    return;
+  }
+  area.innerHTML = `
+    <h3 style="font-size:15px; color:var(--text); margin: 8px 0 10px;">收到的回信</h3>
+    ${bottles.slice(0, 10).map(b => `
+      <div class="bottle-msg">
+        <div class="from">💌 來自 ${b.reply.from}</div>
+        <div style="margin-bottom:10px; line-height:1.7;">${b.reply.msg}</div>
+        <div style="font-size:12px; color:var(--text-light); border-top:1px dashed var(--border); padding-top:8px;">
+          你寫的:${b.sent.length > 60 ? b.sent.slice(0,60)+'...' : b.sent}
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+// ===== Tab switching =====
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+
+    if (btn.dataset.tab === 'forest') renderForest();
+    if (btn.dataset.tab === 'weekly') renderWeekly();
+    if (btn.dataset.tab === 'bottle') renderBottleHistory();
+  };
+});
+
+// ===== Init =====
+renderEmotions();
+refreshTodayInput();
+</script>
+</body>
+</html>

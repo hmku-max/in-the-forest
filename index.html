@@ -178,6 +178,113 @@
     transition: all 0.2s;
     font-family: inherit;
   }
+  /* 照片上傳區 */
+  .photo-section { margin-top: 14px; }
+  .photo-btn {
+    background: #faf7ee;
+    border: 1.5px dashed var(--border);
+    color: var(--text-light);
+    padding: 12px 20px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: inherit;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .photo-btn:hover {
+    background: #f0ece0;
+    border-color: var(--primary);
+    color: var(--primary-dark);
+  }
+  .photo-preview {
+    margin-top: 12px;
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+  }
+  .photo-preview img {
+    max-width: 100%;
+    max-height: 240px;
+    border-radius: 12px;
+    display: block;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+  .photo-remove {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+  }
+  .photo-info { color: var(--text-light); font-size: 12px; margin-top: 6px; }
+  .storage-bar {
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: #faf7ee;
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--text-light);
+  }
+  .storage-bar .bar {
+    background: var(--border);
+    height: 6px;
+    border-radius: 3px;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+  .storage-bar .fill {
+    background: var(--primary);
+    height: 100%;
+    transition: width 0.3s;
+  }
+  .storage-bar.warn .fill { background: #d8625a; }
+  .storage-bar.warn { color: #d8625a; }
+  .tree-cell.has-photo {
+    background-size: cover !important;
+    background-position: center;
+    color: white;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+  .tree-cell.has-photo .corner-tree {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    font-size: 14px;
+    background: rgba(255,255,255,0.85);
+    border-radius: 6px;
+    padding: 1px 4px;
+    text-shadow: none;
+  }
+  .modal-photo {
+    width: 100%;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    max-height: 400px;
+    object-fit: contain;
+    background: #faf7ee;
+  }
+  .entry-item .thumb {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+    float: right;
+    margin-left: 10px;
+    margin-bottom: 6px;
+  }
   .primary-btn:hover {
     background: var(--primary-dark);
     transform: translateY(-1px);
@@ -407,10 +514,22 @@
     <div class="emotion-row" id="emotionRow"></div>
 
     <textarea id="diaryText" placeholder="把今天的事、心情、念頭隨意說給樹聽..."></textarea>
+
+    <div class="photo-section">
+      <input type="file" id="photoInput" accept="image/*" style="display:none;">
+      <button class="photo-btn" id="addPhotoBtn">📷 加一張照片</button>
+      <div id="photoPreview" class="photo-preview" style="display:none;">
+        <img id="photoImg" alt="預覽">
+        <button class="photo-remove" id="removePhotoBtn" title="移除">✕</button>
+      </div>
+      <div class="photo-info" id="photoInfo"></div>
+    </div>
+
     <button class="primary-btn" id="saveBtn">🌱 種下這棵樹</button>
 
     <div id="aiReplyArea"></div>
     <div id="todayStatus" style="margin-top: 16px;"></div>
+    <div id="storageBar"></div>
   </section>
 
   <!-- 我的森林 -->
@@ -420,6 +539,17 @@
 
     <div class="stats" id="statsArea"></div>
     <div class="forest" id="forestGrid"></div>
+
+    <div style="margin-top:24px; padding-top:20px; border-top:1px dashed var(--border);">
+      <h3 style="font-size:15px; color:var(--text); margin-bottom:6px;">💾 資料備份</h3>
+      <p style="font-size:13px; color:var(--text-light); margin-bottom:12px;">
+        定期備份避免清快取或換裝置時資料遺失。匯出的檔案可以存到 iCloud / Google Drive。
+      </p>
+      <button class="primary-btn" id="exportBtn" style="background:var(--accent); margin-right:8px; margin-top:0;">⬇️ 匯出備份</button>
+      <button class="primary-btn" id="importBtn" style="background:#999; margin-top:0;">⬆️ 匯入備份</button>
+      <input type="file" id="importInput" accept=".json,application/json" style="display:none;">
+      <div id="backupStatus" style="font-size:13px; color:var(--text-light); margin-top:10px;"></div>
+    </div>
   </section>
 
   <!-- 週報 -->
@@ -453,6 +583,7 @@
   <div class="modal">
     <h3 id="modalTitle"></h3>
     <div class="meta" id="modalMeta"></div>
+    <img id="modalPhoto" class="modal-photo" style="display:none;" alt="照片">
     <div class="body" id="modalBody"></div>
     <div class="ai-reply" id="modalReply" style="display:none;">
       <div class="from">🌳 樹的回覆</div>
@@ -544,6 +675,31 @@ function detectKeywordReply(text) {
   return null;
 }
 
+// ===== 圖片壓縮 =====
+const MAX_W = 800;
+const JPEG_Q = 0.7;
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > MAX_W) { h = h * (MAX_W / w); w = MAX_W; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', JPEG_Q));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 // ===== Storage =====
 const STORE_KEY = 'myforest_journal_v1';
 const BOTTLE_KEY = 'myforest_bottles_v1';
@@ -594,6 +750,32 @@ function renderEmotions() {
   });
 }
 
+// ===== 照片狀態 =====
+let currentPhoto = null;
+
+document.getElementById('addPhotoBtn').onclick = () => document.getElementById('photoInput').click();
+document.getElementById('photoInput').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById('photoInfo').textContent = '處理照片中...';
+  try {
+    currentPhoto = await compressImage(file);
+    document.getElementById('photoImg').src = currentPhoto;
+    document.getElementById('photoPreview').style.display = 'inline-block';
+    const sizeKB = Math.round(currentPhoto.length * 0.75 / 1024);
+    document.getElementById('photoInfo').textContent = `已壓縮至約 ${sizeKB} KB`;
+  } catch (err) {
+    document.getElementById('photoInfo').textContent = '照片載入失敗,請換一張試試';
+    currentPhoto = null;
+  }
+  e.target.value = '';
+};
+document.getElementById('removePhotoBtn').onclick = () => {
+  currentPhoto = null;
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('photoInfo').textContent = '';
+};
+
 // ===== Save diary =====
 document.getElementById('saveBtn').onclick = () => {
   const text = document.getElementById('diaryText').value.trim();
@@ -605,9 +787,16 @@ document.getElementById('saveBtn').onclick = () => {
   entries[k] = {
     emotion: selectedEmotion,
     text: text,
+    photo: currentPhoto,
     time: new Date().toISOString()
   };
-  saveEntries(entries);
+  try {
+    saveEntries(entries);
+  } catch (err) {
+    alert('儲存失敗:可能是空間不足。建議先備份再刪除舊照片。');
+    return;
+  }
+  renderStorageBar();
 
   // AI Reply
   const kwReply = detectKeywordReply(text);
@@ -637,7 +826,28 @@ function refreshTodayInput() {
         if (b.dataset.key === today.emotion) b.classList.add('selected');
       });
     }, 0);
+    if (today.photo) {
+      currentPhoto = today.photo;
+      document.getElementById('photoImg').src = today.photo;
+      document.getElementById('photoPreview').style.display = 'inline-block';
+    }
   }
+}
+
+// ===== 儲存空間指示器 =====
+function renderStorageBar() {
+  const data = JSON.stringify(loadEntries()) + JSON.stringify(loadBottles());
+  const usedKB = Math.round(data.length / 1024);
+  const limitKB = 5120;
+  const pct = Math.min(100, Math.round(usedKB / limitKB * 100));
+  const warn = pct >= 70;
+  const el = document.getElementById('storageBar');
+  el.className = 'storage-bar' + (warn ? ' warn' : '');
+  el.innerHTML = `
+    💾 已使用 <b>${usedKB} KB</b> / ~5 MB(${pct}%)
+    <div class="bar"><div class="fill" style="width:${pct}%;"></div></div>
+    ${warn ? '<div style="margin-top:6px;">⚠️ 空間吃緊,建議先備份(下版本會加匯出按鈕)</div>' : ''}
+  `;
 }
 
 // ===== Forest =====
@@ -659,6 +869,13 @@ function renderForest() {
     const e = entries[k];
     if (!e) return `<div class="tree-cell empty" title="${k}">${dateLabel(k)}</div>`;
     const em = emotionByKey(e.emotion);
+    if (e.photo) {
+      return `<div class="tree-cell has-photo" data-key="${k}" title="${k}"
+                   style="background-image:url('${e.photo}');">
+                <span class="corner-tree">${em.icon}</span>
+                <span class="date-label" style="color:white;">${dateLabel(k)}</span>
+              </div>`;
+    }
     return `<div class="tree-cell" data-key="${k}" title="${k}" style="background:${em.color}22;">
               ${em.icon}
               <span class="date-label">${dateLabel(k)}</span>
@@ -707,6 +924,9 @@ function openEntry(k) {
   document.getElementById('modalTitle').innerHTML = `${em.icon} ${k}`;
   document.getElementById('modalMeta').textContent = `心情:${em.label}`;
   document.getElementById('modalBody').textContent = e.text;
+  const mp = document.getElementById('modalPhoto');
+  if (e.photo) { mp.src = e.photo; mp.style.display = 'block'; }
+  else { mp.style.display = 'none'; }
   document.getElementById('modalReply').style.display = 'none';
   document.getElementById('modalBg').classList.add('show');
 }
@@ -770,12 +990,15 @@ function renderWeekly() {
     <h3 style="font-size:15px; color:var(--text); margin:24px 0 10px;">本週日記</h3>
     ${last7.map(e => {
       const em = emotionByKey(e.emotion);
+      const thumb = e.photo ? `<img class="thumb" src="${e.photo}" alt="">` : '';
       return `<div class="entry-item">
+        ${thumb}
         <div class="head">
           <span style="font-size:18px;">${em.icon}</span>
           <span class="date">${e.key} · ${em.label}</span>
         </div>
         <div class="text">${e.text.replace(/\n/g,'<br>')}</div>
+        <div style="clear:both;"></div>
       </div>`;
     }).join('')}
   `;
@@ -824,6 +1047,63 @@ function renderBottleHistory() {
   `;
 }
 
+// ===== Export / Import =====
+document.getElementById('exportBtn').onclick = () => {
+  const data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    entries: loadEntries(),
+    bottles: loadBottles()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `森林日記備份_${todayKey()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  const total = Object.keys(data.entries).length;
+  document.getElementById('backupStatus').textContent = `✅ 已下載備份檔(共 ${total} 篇日記)`;
+};
+
+document.getElementById('importBtn').onclick = () => document.getElementById('importInput').click();
+document.getElementById('importInput').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.entries || typeof data.entries !== 'object') throw new Error('檔案格式不對(沒有 entries)');
+      const importCount = Object.keys(data.entries).length;
+      const ok = confirm(`即將匯入 ${importCount} 篇日記。\n\n會與目前的資料合併,同一天的日記會用匯入的覆蓋。\n\n繼續嗎?`);
+      if (!ok) {
+        document.getElementById('backupStatus').textContent = '已取消';
+        return;
+      }
+      const cur = loadEntries();
+      const merged = Object.assign({}, cur, data.entries);
+      saveEntries(merged);
+      if (data.bottles && Array.isArray(data.bottles)) {
+        const curB = loadBottles();
+        const seen = new Set(curB.map(b => b.time));
+        const newB = data.bottles.filter(b => b.time && !seen.has(b.time));
+        saveBottles([...newB, ...curB]);
+      }
+      document.getElementById('backupStatus').textContent = `✅ 匯入成功!共合併 ${importCount} 篇日記`;
+      renderForest();
+      renderStorageBar();
+    } catch (err) {
+      alert('匯入失敗:' + err.message);
+      document.getElementById('backupStatus').textContent = '❌ 匯入失敗:' + err.message;
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+};
+
 // ===== Tab switching =====
 document.querySelectorAll('nav button').forEach(btn => {
   btn.onclick = () => {
@@ -841,6 +1121,7 @@ document.querySelectorAll('nav button').forEach(btn => {
 // ===== Init =====
 renderEmotions();
 refreshTodayInput();
+renderStorageBar();
 </script>
 </body>
 </html>
